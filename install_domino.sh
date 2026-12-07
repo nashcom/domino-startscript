@@ -459,6 +459,29 @@ cleanup_git()
 }
 
 
+install_git()
+{
+
+  if command -v git >/dev/null 2>&1; then
+    return 0
+  fi
+
+  install_package git-core
+
+  if command -v git >/dev/null 2>&1; then
+    return 0
+  fi
+
+  install_package git
+
+  if command -v git >/dev/null 2>&1; then
+    return 0
+  fi
+
+  log_error "Cannot install Git"
+  exit 1
+}
+
 # -- Main logic --
 
 SAVED_DIR=$(pwd)
@@ -498,7 +521,9 @@ fi
 
 header "Installing required software"
 
-install_packages unzip ncurses jq procps openssl git curl
+install_packages unzip ncurses jq procps openssl curl
+
+install_git
 
 # Install sudo if not present. It's required for systemd
 if [ ! -e /usr/bin/sudo ]; then
