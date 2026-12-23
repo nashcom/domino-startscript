@@ -1,0 +1,111 @@
+# Domino on Wolfi
+
+Builds a [Wolfi](https://github.com/wolfi-dev) based Domino image from an existing Domino container image.
+Nothing is installed on Wolfi by the HCL installer: the Domino files are copied over.
+
+This is an experiment and not an HCL supported platform.
+
+## Quick start
+
+Run these in this directory on a Linux shell with Docker.
+
+```bash
+./build.sh                          # builds nashcom/domino:wolfi
+dominoctl start                     # with your own dominoctl configuration for this image
+```
+
+Test each new image from the `testing` directory of the domino-container project:
+
+```bash
+./AutomationTest.sh -image=nashcom/domino:wolfi
+```
+
+## Files
+
+| File                        | Purpose                                                        |
+|-----------------------------|----------------------------------------------------------------|
+| `dockerfile`                | the Wolfi image                                                |
+| `build.sh`                  | build, check and show name, time and size. `-help` for options |
+| `build.cfg`                 | optional local settings, for example the source image          |
+
+## The unusual steps and why they are there
+
+### 1. Removing the version pins
+
+```bash
+sed -i 's/=.*//' /etc/apk/world && apk update && apk upgrade
+```
+
+`/etc/apk/world` lists the packages that were asked for. In the Wolfi base image **every** line has an exact version,
+such as `glibc-2.44=2.44-r32`. `apk upgrade` respects those pins and therefore upgrades nothing. In our first build
+this left `glibc` findings in the image, although the fixed package was already available.
+
+`sed` removes everything from the `=` on. apk still resolves all dependencies and fails the build if it cannot.
+
+The trade-off: the same dockerfile can produce different package versions on another day. Test the image and ship
+that exact image instead of building it again elsewhere.
+
+### 2. The small gdb
+
+`gdb !gdb-multiarch` in the package list. Asking for `gdb` alone installs `gdb-multiarch` (147 MiB). Excluding it
+selects the plain `gdb` (34 MiB). NSD needs `gdb` for call stacks.
+
+### 3. Packages that are easy to miss
+
+| Package                  | Provides        | Without it                                              |
+|--------------------------|-----------------|---------------------------------------------------------|
+| `util-linux-misc`        | `whereis`       | `nsd.sh` calls itself endlessly                         |
+| `posix-libc-utils`       | `locale`        | the start script fails with `locale: command not found` |
+| `iproute2`               | `ip`, `ss`      | `nsd.sh` has no network section                         |
+| `glibc-locale-en`, `-de` | the two locales | no `en_US.UTF-8` or `de_DE.UTF-8`                       |
+
+To keep the image small:
+
+- Only `en_US.utf8` is copied from `glibc-locale-en`, which carries all English locales.
+- `gettext-envsubst` is installed instead of `gettext`. The scripts only use `envsubst`. There is no `iconv`.
+- `curl` is not installed. The automation test calls `curl` inside the container, so run it on a throwaway image
+  that has `curl` added, not on the image you ship.
+
+The `nsd.sh` problem is a bug in the script: its fallback without `whereis` has `$Rummage $1` instead of
+`Rummage $1`.
+
+### 4. Things `COPY` does not bring along
+
+- **Image labels:** `build.sh` reads them from the source image and sets them again. The automation test uses them to
+  find the Domino version and the add-ons.
+- **The `notes` user:** created in the dockerfile with UID and GID 1000, and the open files limit of 80000.
+- **Time zone:** `/etc/localtime` points to UTC. Without it Java reported `GMT` in the test.
+- **Healthcheck link:** `/domino_docker_healthcheck.sh` is created again.
+
+File owners, modes and the file capability of `bindsock` are kept by `COPY --from`.
+
+## Checking the image
+
+`build.sh` ends with a check, also available with `./build.sh -check`. It lists:
+
+- the user, the capability of `bindsock` and the permissions of `/local`
+- missing shared libraries
+- missing commands used by the scripts
+
+apk does not know what Domino needs, because Domino is copied in as files. This check and the automation test cover
+that gap.
+
+## Settings
+
+| Setting       | Where             | Example                   |
+|---------------|-------------------|---------------------------|
+| Source image  | `build.cfg`       | `DOMINO_IMAGE=...`        |
+| Domino locale | `.dominoctl/.env` | `DOMINO_LANG=de_DE.UTF-8` |
+| Domino time   | `.dominoctl/.env` | `DOMINO_TZ=Europe/Berlin` |
+
+The `.env` file is part of your dominoctl configuration. After a change there, recreate the container with `dominoctl update -f`.
+
+## Vulnerability scan
+
+```bash
+docker save -o wolfi.tar nashcom/domino:wolfi
+docker run --rm -v "$PWD:/scan" aquasec/trivy:0.77.0 image --input /scan/wolfi.tar --scanners vuln
+```
+
+For Wolfi, Trivy only reports vulnerabilities for which a fixed package exists. Do not compare its zero with the
+numbers of a distribution where unfixed findings are listed too.
