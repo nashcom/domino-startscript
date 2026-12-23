@@ -7,6 +7,7 @@
 adduser nginx -D
 
 apk update
+apk upgrade
 apk add openresty envsubst openssl curl bash jq libcap apache2-utils
 
 cd /
