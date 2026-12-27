@@ -25,6 +25,7 @@ Test each new image from the `testing` directory of the domino-container project
 | File                        | Purpose                                                        |
 |-----------------------------|----------------------------------------------------------------|
 | `dockerfile`                | the Wolfi image                                                |
+| `install.sh`                | runs in the build: packages, user, Domino files, settings      |
 | `build.sh`                  | build, check and show name, time and size. `-help` for options |
 | `build.cfg`                 | optional local settings, for example the source image          |
 
@@ -47,6 +48,9 @@ that exact image instead of building it again elsewhere.
 
 ### 2. The small gdb
 
+`install.sh` also sets `cap_sys_ptrace` on `gdb`, as the Domino image does. Run the container with
+`--cap-add=SYS_PTRACE`, else `gdb` does not start.
+
 `gdb !gdb-multiarch` in the package list. Asking for `gdb` alone installs `gdb-multiarch` (147 MiB). Excluding it
 selects the plain `gdb` (34 MiB). NSD needs `gdb` for call stacks.
 
@@ -63,21 +67,26 @@ To keep the image small:
 
 - Only `en_US.utf8` is copied from `glibc-locale-en`, which carries all English locales.
 - `gettext-envsubst` is installed instead of `gettext`. The scripts only use `envsubst`. There is no `iconv`.
-- `curl` is not installed. The automation test calls `curl` inside the container, so run it on a throwaway image
-  that has `curl` added, not on the image you ship.
+- `curl` is not installed. `AutomationTest.sh` installs it in its test container.
 
 The `nsd.sh` problem is a bug in the script: its fallback without `whereis` has `$Rummage $1` instead of
 `Rummage $1`.
 
-### 4. Things `COPY` does not bring along
+### 4. One layer: install.sh
+
+The dockerfile runs `install.sh` in one `RUN`, so packages, user, Domino files and settings end up in one layer.
+What a `COPY` of the files would not bring along is set up there as well.
 
 - **Image labels:** `build.sh` reads them from the source image and sets them again. The automation test uses them to
   find the Domino version and the add-ons.
-- **The `notes` user:** created in the dockerfile with UID and GID 1000, and the open files limit of 80000.
+- **The `notes` user:** created by `install.sh` with UID and GID 1000, and the open files limit of 80000.
 - **Time zone:** `/etc/localtime` points to UTC. Without it Java reported `GMT` in the test.
 - **Healthcheck link:** `/domino_docker_healthcheck.sh` is created again.
+- **`/etc/issue`:** `nsd.sh` reads it for the operating system name.
+- **Add-ons in `/usr/bin`:** `borg`, `nshborg` and `nshmailx` are copied if the source image has them. With Borg,
+  `openssh-client` and `fuse3` are installed too.
 
-File owners, modes and the file capability of `bindsock` are kept by `COPY --from`.
+The source images are only mounted during the build. `cp -a` keeps file owners, modes and the capability of `bindsock`.
 
 ## Checking the image
 

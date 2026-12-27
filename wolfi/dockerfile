@@ -17,31 +17,11 @@ ARG LINUX_PACKAGES="bash coreutils findutils grep sed gawk diffutils gzip unzip 
     procps util-linux ncurses ncurses-terminfo-base less file lsof net-tools \
     gettext-envsubst openssl tzdata libcap-utils libgcc libstdc++ glibc-locale-de posix-libc-utils util-linux-misc iproute2 gdb !gdb-multiarch"
 
-# The base image pins glibc and others to exact versions in /etc/apk/world.
-# Remove the pins, else "apk upgrade" cannot install the fixed versions.
-RUN sed -i 's/=.*//' /etc/apk/world && \
-    apk update && apk upgrade && apk add --no-cache ${LINUX_PACKAGES}
-
-# notes user and group with the same IDs as in the source image
-RUN echo 'notes:x:1000:' >> /etc/group && \
-    echo 'notes:x:1000:1000:Domino:/home/notes:/bin/bash' >> /etc/passwd && \
-    echo 'notes:!::0:::::' >> /etc/shadow && \
-    mkdir -p /home/notes && chown 1000:1000 /home/notes && chmod 750 /home/notes && \
-    mkdir -p /etc/security && \
-    printf 'notes hard nofile 80000\nnotes soft nofile 80000\n' >> /etc/security/limits.conf
-
-COPY --from=locale /usr/lib/locale/en_US.utf8 /usr/lib/locale/en_US.utf8
-
-# COPY --from keeps owner, mode and file capabilities (bindsock)
-COPY --from=domino /opt/ /opt/
-COPY --from=domino /local/ /local/
-COPY --from=domino /entrypoint.sh /healthcheck.sh /
-COPY --from=domino /usr/bin/domino /usr/bin/domino
-COPY --from=domino /etc/sysconfig/rc_domino_config /etc/sysconfig/rc_domino_config
-
-# Mount points below /local need full permissions on /local itself
-RUN chmod 777 /local && ln -s /healthcheck.sh /domino_docker_healthcheck.sh && \
-    ln -sf /usr/share/zoneinfo/Etc/UTC /etc/localtime
+# One layer for packages, user, Domino files and settings. The source images are only mounted
+RUN --mount=type=bind,source=install.sh,target=/mnt/install.sh \
+    --mount=type=bind,from=domino,target=/mnt/domino \
+    --mount=type=bind,from=locale,source=/usr/lib/locale/en_US.utf8,target=/mnt/locale \
+    sh /mnt/install.sh
 
 ENV LANG=en_US.UTF-8
 
