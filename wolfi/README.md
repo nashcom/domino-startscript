@@ -65,7 +65,7 @@ selects the plain `gdb` (34 MiB). NSD needs `gdb` for call stacks.
 
 To keep the image small:
 
-- Only `en_US.utf8` is copied from `glibc-locale-en`, which carries all English locales.
+- Only `en_US.utf8` is kept from `glibc-locale-en`, which carries all English locales. `install.sh` removes the rest.
 - `gettext-envsubst` is installed instead of `gettext`. The scripts only use `envsubst`. There is no `iconv`.
 - `curl` is not installed. `AutomationTest.sh` installs it in its test container.
 

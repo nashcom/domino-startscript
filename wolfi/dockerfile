@@ -6,10 +6,6 @@ ARG BASE_IMAGE=cgr.dev/chainguard/wolfi-base:latest
 
 FROM ${DOMINO_IMAGE} AS domino
 
-# Only the en_US locale is taken from the English locale package (the package has all en_* locales)
-FROM ${BASE_IMAGE} AS locale
-RUN apk add --no-cache glibc-locale-en
-
 FROM ${BASE_IMAGE}
 
 # Tools used by the entrypoint, the start script, NSD and the Domino binaries
@@ -17,10 +13,9 @@ ARG LINUX_PACKAGES="bash coreutils findutils grep sed gawk diffutils gzip unzip 
     procps util-linux ncurses ncurses-terminfo-base less file lsof net-tools \
     gettext-envsubst openssl tzdata libcap-utils libgcc libstdc++ glibc-locale-de posix-libc-utils util-linux-misc iproute2 gdb !gdb-multiarch"
 
-# One layer for packages, user, Domino files and settings. The source images are only mounted
+# One layer for packages, user, Domino files and settings. The source image is only mounted
 RUN --mount=type=bind,source=install.sh,target=/mnt/install.sh \
     --mount=type=bind,from=domino,target=/mnt/domino \
-    --mount=type=bind,from=locale,source=/usr/lib/locale/en_US.utf8,target=/mnt/locale \
     sh /mnt/install.sh
 
 ENV LANG=en_US.UTF-8

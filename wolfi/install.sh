@@ -6,7 +6,6 @@
 # Expects:
 #   $LINUX_PACKAGES  packages to install
 #   /mnt/domino      file system of the Domino source image
-#   /mnt/locale      the en_US.utf8 locale directory
 
 set -e
 
@@ -38,6 +37,13 @@ apk update
 apk upgrade
 apk add --no-cache $LINUX_PACKAGES
 
+# The English locale package has all en_* locales. Keep en_US only and remove the package again
+apk add --no-cache glibc-locale-en
+mv /usr/lib/locale/en_US.utf8 /tmp/en_US.utf8
+apk del glibc-locale-en
+mkdir -p /usr/lib/locale
+mv /tmp/en_US.utf8 /usr/lib/locale/en_US.utf8
+
 
 header "Creating user notes"
 
@@ -57,7 +63,7 @@ printf 'notes hard nofile 80000\nnotes soft nofile 80000\n' >> /etc/security/lim
 header "Copying Domino files"
 
 # cp -a keeps owner, mode, links and file capabilities (bindsock)
-mkdir -p /opt /local /etc/sysconfig /usr/lib/locale
+mkdir -p /opt /local /etc/sysconfig
 
 cp -a $SRC/opt/. /opt/
 cp -a $SRC/local/. /local/
@@ -65,7 +71,6 @@ cp -a $SRC/entrypoint.sh $SRC/healthcheck.sh /
 cp -a $SRC/usr/bin/domino /usr/bin/domino
 cp -a $SRC/usr/bin/domdiagcollect /usr/bin/domdiagcollect
 cp -a $SRC/etc/sysconfig/rc_domino_config /etc/sysconfig/rc_domino_config
-cp -a /mnt/locale /usr/lib/locale/en_US.utf8
 
 # Optional add-ons are only present if the source image was built with them
 for f in borg nshborg nshmailx; do
