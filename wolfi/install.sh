@@ -94,3 +94,6 @@ chmod 777 /local
 
 ln -s /healthcheck.sh /domino_docker_healthcheck.sh
 ln -sf /usr/share/zoneinfo/Etc/UTC /etc/localtime
+
+# "apk update" leaves the package index behind
+rm -rf /var/cache/apk/*
