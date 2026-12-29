@@ -97,3 +97,20 @@ ln -sf /usr/share/zoneinfo/Etc/UTC /etc/localtime
 
 # "apk update" leaves the package index behind
 rm -rf /var/cache/apk/*
+
+
+header "Checking SUID and SGID files"
+
+# No file in this image needs SUID or SGID. Packages like util-linux (wall) and fuse3 (fusermount3) set them
+echo "Removing the permissions from:"
+find / -xdev -type f -perm /6000 -print -exec chmod ug-s {} \;
+
+REMAINING=$(find / -xdev -type f -perm /6000)
+
+if [ -n "$REMAINING" ]; then
+  echo "Error: Files with SUID or SGID left in the image:"
+  echo "$REMAINING"
+  exit 1
+fi
+
+echo "No SUID or SGID files in the image"

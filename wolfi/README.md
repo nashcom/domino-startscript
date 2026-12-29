@@ -28,6 +28,7 @@ Test each new image from the `testing` directory of the domino-container project
 | `install.sh`                | runs in the build: packages, user, Domino files, settings      |
 | `build.sh`                  | build, check and show name, time and size. `-help` for options |
 | `build.cfg`                 | optional local settings, for example the source image          |
+| `docker-compose.yml`        | hardened run-time example                                      |
 
 ## The unusual steps and why they are there
 
@@ -108,6 +109,50 @@ that gap.
 | Domino time   | `.dominoctl/.env` | `DOMINO_TZ=Europe/Berlin` |
 
 The `.env` file is part of your dominoctl configuration. After a change there, recreate the container with `dominoctl update -f`.
+
+## Run-time hardening
+
+`install.sh` removes SUID and SGID from all files. The rest is set when the container is started:
+
+| Setting                | Why                                                                  |
+|------------------------|----------------------------------------------------------------------|
+| Read-only root         | Domino writes to the volume `/local` and to `/tmp` only              |
+| tmpfs for `/tmp`       | Writable and not persistent                                          |
+| Volume for `/local`    | All of `/local` has to be writable, not only `/local/notesdata`      |
+| Drop all capabilities  | Only the two below are added back                                    |
+| `NET_BIND_SERVICE`     | `bindsock` binds ports below 1024                                    |
+| `SYS_PTRACE`           | NSD uses `gdb` to write call stacks                                  |
+
+Don't set `no-new-privileges`. It disables file capabilities, which `bindsock` and `gdb` need.
+
+### First start
+
+Set `hostname` in `docker-compose.yml` to your server's host name, then:
+
+```bash
+docker compose up -d
+```
+
+Or with `docker run`:
+
+```bash
+docker run -d --name domino-hardened --hostname domino.example.com --stop-timeout 60 \
+  --read-only --tmpfs /tmp \
+  --cap-drop ALL --cap-add NET_BIND_SERVICE --cap-add SYS_PTRACE \
+  -e DOMSETUP_ENABLED=1 \
+  -p 1352:1352 -p 80:80 -p 443:443 \
+  -v domino_hardened_local:/local \
+  nashcom/domino:wolfi
+```
+
+`docker-compose.yml` publishes no ports, so it can run next to another server on the same host. Add `ports` to it for
+real use.
+
+Open `https://<hostname>:1352` and fill in the setup page. The certificate is self-signed. Without published ports use
+the container's IP address.
+
+The setup page has no login, so do the setup right away and on a trusted network. `DOMSETUP_PASSWORD` adds one for
+the user `admin`.
 
 ## Vulnerability scan
 
