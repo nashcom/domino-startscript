@@ -87,3 +87,9 @@ domino console
 
 For a detailed documentation check the GitHub page linked on the top right corner of this page.
 
+
+# Remote Server Setup
+
+`domsetup.sh` posts a One-Touch Setup JSON file to a Domino container which is waiting for its configuration.
+See [Domino Setup Client](docs/domsetup.md).
+
