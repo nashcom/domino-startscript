@@ -50,7 +50,7 @@ show_image_info()
     echo "Build time : $BUILD_SECONDS seconds"
   fi
 
-  echo "Size       : $(numfmt --to=si --suffix=B "$SIZE")"
+  echo "Size       : $((SIZE / 1000000)) MB"
   echo
 }
 
