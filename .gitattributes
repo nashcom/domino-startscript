@@ -1,0 +1,6 @@
+# All text files are stored and checked out with LF, also on Windows
+* text=auto eol=lf
+
+# Windows batch files need CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
