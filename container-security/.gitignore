@@ -1,0 +1,2 @@
+# Local settings of compose.yml, can contain DOMSETUP_PASSWORD
+.env

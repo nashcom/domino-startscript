@@ -28,7 +28,7 @@ Test each new image from the `testing` directory of the domino-container project
 | `install.sh`                | runs in the build: packages, user, Domino files, settings      |
 | `build.sh`                  | build, check and show name, time and size. `-help` for options |
 | `build.cfg`                 | optional local settings, for example the source image          |
-| `docker-compose.yml`        | hardened run-time example                                      |
+| `compose.yml`               | hardened run-time example                                      |
 
 ## The unusual steps and why they are there
 
@@ -112,6 +112,9 @@ The `.env` file is part of your dominoctl configuration. After a change there, r
 
 ## Run-time hardening
 
+The general guidance is in [Domino container security](../docs/container-security.md). This section is the Wolfi
+example.
+
 `install.sh` removes SUID and SGID from all files. The rest is set when the container is started:
 
 | Setting                | Why                                                                  |
@@ -127,7 +130,7 @@ Don't set `no-new-privileges`. It disables file capabilities, which `bindsock` a
 
 ### First start
 
-Set `hostname` in `docker-compose.yml` to your server's host name, then:
+Set `hostname` in `compose.yml` to your server's host name, then:
 
 ```bash
 docker compose up -d
@@ -145,7 +148,7 @@ docker run -d --name domino-hardened --hostname domino.example.com --stop-timeou
   nashcom/domino:wolfi
 ```
 
-`docker-compose.yml` publishes no ports, so it can run next to another server on the same host. Add `ports` to it for
+`compose.yml` publishes no ports, so it can run next to another server on the same host. Add `ports` to it for
 real use.
 
 Open `https://<hostname>:1352` and fill in the setup page. The certificate is self-signed. Without published ports use

@@ -1,0 +1,49 @@
+# Hardened Domino container. See ../docs/container-security.md
+#
+# Set CONTAINER_IMAGE and CONTAINER_HOSTNAME in a .env file next to this file, or as environment variables
+
+services:
+
+  domino:
+
+    # "latest" is for a first try. For production use a tested image by digest or by a tag which you control
+    image: ${CONTAINER_IMAGE:-hclcom/domino:latest}
+    container_name: domino
+    hostname: ${CONTAINER_HOSTNAME:-domino.example.com}
+    stop_grace_period: 120s
+    restart: always
+
+    environment:
+      LANG: en_US.UTF-8
+
+      # First setup of a new server in the browser on port 1352. Only on a trusted network.
+      # Set DOMSETUP_PASSWORD in .env, and remove all three again after the setup
+      # DOMSETUP_ENABLED: "1"
+      # DOMSETUP_PASSWORD: ${DOMSETUP_PASSWORD}
+
+    # Programs and system files can't be changed. Domino writes to /local and /tmp
+    read_only: true
+    tmpfs:
+      - /tmp
+
+    # Only the two capabilities Domino needs
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE   # bindsock binds ports below 1024
+      - SYS_PTRACE         # NSD uses gdb for call stacks
+
+    # Don't add no-new-privileges: bindsock and gdb would not get their file capabilities
+
+    ports:
+      - "1352:1352"
+      - "80:80"
+      - "443:443"
+
+    volumes:
+      - domino_local:/local
+
+volumes:
+
+  domino_local:
+    name: domino_local   # an existing volume of this name is used, with its server data
