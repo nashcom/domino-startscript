@@ -23,7 +23,7 @@ Test each new image from the `testing` directory of the domino-container project
 ## Files
 
 | File                        | Purpose                                                        |
-|-----------------------------|----------------------------------------------------------------|
+|:----------------------------|:---------------------------------------------------------------|
 | `dockerfile`                | the Wolfi image                                                |
 | `install.sh`                | runs in the build: packages, user, Domino files, settings      |
 | `build.sh`                  | build, check and show name, time and size. `-help` for options |
@@ -58,7 +58,7 @@ selects the plain `gdb` (34 MiB). NSD needs `gdb` for call stacks.
 ### 3. Packages that are easy to miss
 
 | Package                  | Provides        | Without it                                              |
-|--------------------------|-----------------|---------------------------------------------------------|
+|:-------------------------|:----------------|:--------------------------------------------------------|
 | `util-linux-misc`        | `whereis`       | `nsd.sh` calls itself endlessly                         |
 | `posix-libc-utils`       | `locale`        | the start script fails with `locale: command not found` |
 | `iproute2`               | `ip`, `ss`      | `nsd.sh` has no network section                         |
@@ -103,7 +103,7 @@ that gap.
 ## Settings
 
 | Setting       | Where             | Example                   |
-|---------------|-------------------|---------------------------|
+|:--------------|:------------------|:--------------------------|
 | Source image  | `build.cfg`       | `DOMINO_IMAGE=...`        |
 | Domino locale | `.dominoctl/.env` | `DOMINO_LANG=de_DE.UTF-8` |
 | Domino time   | `.dominoctl/.env` | `DOMINO_TZ=Europe/Berlin` |
@@ -118,7 +118,7 @@ example.
 `install.sh` removes SUID and SGID from all files. The rest is set when the container is started:
 
 | Setting                | Why                                                                  |
-|------------------------|----------------------------------------------------------------------|
+|:-----------------------|:---------------------------------------------------------------------|
 | Read-only root         | Domino writes to the volume `/local` and to `/tmp` only              |
 | tmpfs for `/tmp`       | Writable and not persistent                                          |
 | Volume for `/local`    | All of `/local` has to be writable, not only `/local/notesdata`      |

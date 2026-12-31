@@ -12,7 +12,7 @@ Container hardening by Nash!Com, with the focus on HCL Domino.
 It has three sections. Each protects against something the others don't.
 
 | Section                                                             | Question it answers                                  |
-|---------------------------------------------------------------------|------------------------------------------------------|
+|:--------------------------------------------------------------------|:-----------------------------------------------------|
 | [Building](#building-secure-containers)                             | What is in the image, and which rights does it have? |
 | [Running](#running-containers-securely)                             | Which rights does the running container get?         |
 | [Host](#operating-the-container-host-securely)                      | Who can control Docker on the host?                  |
@@ -92,7 +92,7 @@ Everything to do and to avoid. The sections below explain why and how.
 ## Examples
 
 | Example                        | What it shows                                                              |
-|--------------------------------|----------------------------------------------------------------------------|
+|:-------------------------------|:---------------------------------------------------------------------------|
 | [compose.yml](https://github.com/nashcom/domino-startscript/blob/main/container-security/compose.yml)     | hardened run-time settings for a Domino container                          |
 | [Domino on Wolfi](https://github.com/nashcom/domino-startscript/tree/main/wolfi)   | a hardened image and how to run it. An experiment, not HCL supported       |
 
@@ -113,7 +113,7 @@ docker exec domino id                                # should be notes, not root
 ### Principles
 
 | Principle                  | Why                                                                             |
-|----------------------------|---------------------------------------------------------------------------------|
+|:---------------------------|:--------------------------------------------------------------------------------|
 | Start small                | what is not installed can't be used by an attacker and needs no updates         |
 | Get the fixed packages     | a base image can pin versions, so an upgrade silently changes nothing           |
 | Run as a normal user       | a compromised server is not root                                                |
@@ -128,7 +128,7 @@ docker exec domino id                                # should be notes, not root
 Two programs get a right which the user `notes` does not have otherwise:
 
 | Program                                   | File capability           | Used for                |
-|-------------------------------------------|---------------------------|-------------------------|
+|:------------------------------------------|:--------------------------|:------------------------|
 | `bindsock`                                | `cap_net_bind_service=ep` | ports below 1024        |
 | `gdb` (`gdb.minimal` in the UBI image)    | `cap_sys_ptrace=ep`       | NSD call stacks         |
 
@@ -248,7 +248,7 @@ the test.
 ### What is set when the container starts
 
 | Setting               | Protects against                              | What to know                                   |
-|-----------------------|-----------------------------------------------|------------------------------------------------|
+|:----------------------|:----------------------------------------------|:-----------------------------------------------|
 | `read_only: true`     | changes to programs and system files          | Domino writes to `/local` and `/tmp`           |
 | tmpfs for `/tmp`      | files which survive a restart in `/tmp`       | uses memory                                    |
 | Volume for `/local`   | -                                             | all of `/local` has to be writable             |
@@ -306,7 +306,7 @@ need.
 ### Do not add these
 
 | Option                          | Why not                                                      |
-|---------------------------------|--------------------------------------------------------------|
+|:--------------------------------|:-------------------------------------------------------------|
 | `--privileged`                  | removes almost all of the isolation                          |
 | Mounting `/var/run/docker.sock` | gives the container control over the host                    |
 | Mounting host system paths      | `/`, `/etc` and similar let the container change the host    |
@@ -370,7 +370,7 @@ Keep the technical account and the accounts of people apart. The examples use `j
 operator.
 
 | Account                | Access                                                                              |
-|------------------------|-------------------------------------------------------------------------------------|
+|:-----------------------|:------------------------------------------------------------------------------------|
 | `notes`                | owns the Domino data. No `docker` group, no `sudo`, ideally no interactive login    |
 | Operator               | personal account: status, logs, start, stop and restart through a `sudo` rule       |
 | Domino administrator   | personal account: in addition a shell in the container                              |
@@ -484,7 +484,7 @@ Administrators run `dominoctl` with full rights. Operators use the commands of t
 The `docker` group is not the only way to control Docker.
 
 | Topic            | What to do                                                                               |
-|------------------|------------------------------------------------------------------------------------------|
+|:-----------------|:-----------------------------------------------------------------------------------------|
 | Docker socket    | keep `/var/run/docker.sock` at `root:docker`, mode `660`, and don't mount it into containers |
 | Docker API       | don't offer it on the network, see below                                                 |
 | Updates          | patch the host kernel and Docker                                                         |
